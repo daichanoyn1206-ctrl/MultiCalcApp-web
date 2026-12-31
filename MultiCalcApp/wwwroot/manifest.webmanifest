@@ -2,7 +2,7 @@
   "name": "MultiCalcApp",
   "short_name": "MultiCalcApp",
   "id": "./",
-  "start_url": "./",
+  "start_url": "/MultiCalcApp-web/",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#03173d",
