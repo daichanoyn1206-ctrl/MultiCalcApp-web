@@ -1,0 +1,279 @@
+﻿@page "/"
+@using MultiCalcApp.Services
+@inject StandardCalculatorService Calc
+
+<PageTitle>高機能電卓</PageTitle>
+
+<div class="mode-tabs">
+    <button type="button" class="mode-tab @(activeMode == "standard" ? "active" : "")"
+            @onclick='() => activeMode = "standard"'>通常電卓</button>
+    <button type="button" class="mode-tab @(activeMode == "programmer" ? "active" : "")"
+            @onclick='() => activeMode = "programmer"'>プログラマ</button>
+    <button type="button" class="mode-tab @(activeMode == "tax" ? "active" : "")"
+            @onclick='() => activeMode = "tax"'>税率</button>
+    <button type="button" class="mode-tab @(activeMode == "unit" ? "active" : "")"
+            @onclick='() => activeMode = "unit"'>単位換算</button>
+</div>
+
+@if (activeMode == "standard")
+{
+    <div class="calc-wrapper">
+        <!-- 小数桁数・端数処理バー -->
+        <div class="dec-bar">
+            <div class="dec-group">
+                <button type="button" class="dec-chip @(Calc.FixedDecimalPlaces is null ? "active" : "")"
+                        @onclick="() => Calc.SetDecimalRule(null, Calc.CurrentRounding)">自由</button>
+                <button type="button" class="dec-chip @(Calc.FixedDecimalPlaces == 0 ? "active" : "")"
+                        @onclick="() => Calc.SetDecimalRule(0, Calc.CurrentRounding)">0桁</button>
+                <button type="button" class="dec-chip @(Calc.FixedDecimalPlaces == 2 ? "active" : "")"
+                        @onclick="() => Calc.SetDecimalRule(2, Calc.CurrentRounding)">2桁</button>
+                <button type="button" class="dec-chip @(Calc.FixedDecimalPlaces == 4 ? "active" : "")"
+                        @onclick="() => Calc.SetDecimalRule(4, Calc.CurrentRounding)">4桁</button>
+            </div>
+
+            @if (Calc.FixedDecimalPlaces is not null)
+            {
+                <div class="dec-group">
+                    <button type="button" class="dec-chip @(Calc.CurrentRounding == RoundinRule.Round ? "active" : "")"
+                            @onclick="() => Calc.SetDecimalRule(Calc.FixedDecimalPlaces, RoundinRule.Round)">四捨五入</button>
+                    <button type="button" class="dec-chip @(Calc.CurrentRounding == RoundinRule.Floor ? "active" : "")"
+                            @onclick="() => Calc.SetDecimalRule(Calc.FixedDecimalPlaces, RoundinRule.Floor)">切り捨て</button>
+                    <button type="button" class="dec-chip @(Calc.CurrentRounding == RoundinRule.Ceiling ? "active" : "")"
+                            @onclick="() => Calc.SetDecimalRule(Calc.FixedDecimalPlaces, RoundinRule.Ceiling)">切り上げ</button>
+                </div>
+            }
+        </div>
+
+        <div class="calc-display">
+            <div class="calc-expr">@Calc.ExpressionText</div>
+            <div class="calc-value">@Calc.DisplayText</div>
+        </div>
+
+        <div class="calc-grid">
+            <button type="button" class="calc-btn sub" @onclick="Calc.ClearAll">C</button>
+            <button type="button" class="calc-btn sub" @onclick="Calc.ClearEntry">CE</button>
+            <button type="button" class="calc-btn sub" @onclick="Calc.Backspace">BSP</button>
+            <button type="button" class="calc-btn op" @onclick='() => Calc.SetOperator("÷")'>÷</button>
+
+            <button type="button" class="calc-btn" @onclick='() => Calc.InputDigit("7")'>7</button>
+            <button type="button" class="calc-btn" @onclick='() => Calc.InputDigit("8")'>8</button>
+            <button type="button" class="calc-btn" @onclick='() => Calc.InputDigit("9")'>9</button>
+            <button type="button" class="calc-btn op" @onclick='() => Calc.SetOperator("x")'>x</button>
+
+            <button type="button" class="calc-btn" @onclick='() => Calc.InputDigit("4")'>4</button>
+            <button type="button" class="calc-btn" @onclick='() => Calc.InputDigit("5")'>5</button>
+            <button type="button" class="calc-btn" @onclick='() => Calc.InputDigit("6")'>6</button>
+            <button type="button" class="calc-btn op" @onclick='() => Calc.SetOperator("-")'>-</button>
+
+            <button type="button" class="calc-btn" @onclick='() => Calc.InputDigit("1")'>1</button>
+            <button type="button" class="calc-btn" @onclick='() => Calc.InputDigit("2")'>2</button>
+            <button type="button" class="calc-btn" @onclick='() => Calc.InputDigit("3")'>3</button>
+            <button type="button" class="calc-btn op" @onclick='() => Calc.SetOperator("+")'>+</button>
+
+            <button type="button" class="calc-btn" @onclick="Calc.ToggleSign">±</button>
+            <button type="button" class="calc-btn" @onclick='() => Calc.InputDigit("0")'>0</button>
+            <button type="button" class="calc-btn" @onclick="Calc.InputDecimal">.</button>
+            <button type="button" class="calc-btn eq" @onclick="Calc.Calculate">=</button>
+        </div>
+
+        @if (Calc.History.Count > 0)
+        {
+            <div class="calc-history">
+                <div class="calc-history-header">
+                    <span class="calc-history-title">履歴</span>
+                    <button type="button" class="calc-history-clear" @onclick="Calc.ClearHistory">クリア</button>
+                </div>
+                @foreach (var item in Calc.History.Take(5))
+                {
+                    <div class="calc-history-item">
+                        <span>@item.Expression</span>
+                        <strong>= @item.Result</strong>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}
+else if (activeMode == "programmer")
+{
+    <ProgrammerCalc />
+}
+else if (activeMode == "tax")
+{
+    <TaxCalc />
+}
+else if (activeMode == "unit")
+{
+    <UnitConverter/>
+}
+
+<style>
+    .mode-tabs {
+        display: flex;
+        gap: 8px;
+        max-width: 420px;
+        margin: 10px auto 0;
+        padding: 0 12px;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .mode-tab {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        padding: 10px 14px;
+        border: none;
+        border-radius: 12px;
+        font-weight: 700;
+        background: #e2e8f0;
+        color: #1e293b;
+        touch-action: manipulation;
+    }
+
+    .mode-tab.active {
+        background: #2563eb;
+        color: #ffffff;
+    }
+
+    .calc-wrapper {
+        max-width: 420px;
+        margin: 12px auto;
+        padding: 12px;
+        background: #14171f;
+        border-radius: 20px;
+        color: #ffffff;
+    }
+
+    .dec-bar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 6px;
+        margin-bottom: 10px;
+    }
+
+    .dec-group {
+        display: flex;
+        gap: 4px;
+    }
+
+    .dec-chip {
+        border: none;
+        border-radius: 8px;
+        padding: 5px 8px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        background: #2a3040;
+        color: #cbd5e1;
+        touch-action: manipulation;
+        user-select:  none;
+    }
+
+    .dec-chip.active {
+        background: #2563eb;
+        color: #ffffff;
+    }
+
+    .calc-display {
+        background: #1e2330;
+        border-radius: 14px;
+        padding: 14px 16px;
+        text-align: right;
+        margin-bottom: 12px;
+    }
+
+    .calc-expr {
+        min-height: 22px;
+        font-size: 0.95rem;
+        color: #9aa4b2;
+        word-break: break-all;
+    }
+
+    .calc-value {
+        font-size: 2.2rem;
+        font-weight: 700;
+        line-height: 1.2;
+        word-break: break-all;
+    }
+
+    .calc-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+    }
+
+    .calc-btn {
+        min-height: 58px;
+        border: none;
+        border-radius: 14px;
+        font-size: 1.35rem;
+        font-weight: 680;
+        background: #2a3040;
+        color: #ffffff;
+        touch-action: manipulation;
+        user-select: none;
+    }
+
+    .calc-btn:active {
+        opacity: 0.75;
+    }
+
+    .calc-btn.sub {
+        background: #3b4358;
+    }
+
+    .calc-btn.op {
+        background: #2563eb;
+    }
+
+    .calc-btn.eq {
+        background: #16a34a;
+    }
+
+    .calc-history {
+        margin-top: 14px;
+        background: #1e2330;
+        border-radius: 14px;
+        padding: 12px 14px;
+        font-size: 0.9rem;
+    }
+
+    .calc-history-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 6px;
+    }
+
+    .calc-history-title {
+        font-weight: 700;
+        color: #9aa4b2;
+    }
+
+    .calc-history-clear {
+        border: none;
+        border-radius: 8px;
+        padding: 4px 10px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        background: #3b4358;
+        color: #ffffff;
+        touch-action: manipulation;
+        user-select: none;
+    }
+
+    .calc-history-clear:active {
+        opacity: 0.75;
+    }
+
+    .calc-history-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 4px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+</style>
+
+@code {
+    private string activeMode = "standard";
+}

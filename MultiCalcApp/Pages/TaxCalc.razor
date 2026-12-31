@@ -1,0 +1,155 @@
+﻿@using MultiCalcApp.Services
+@inject TaxCalculatorService Tax
+
+<div class="tcalc-wrapper">
+    <!-- モード切替 -->
+    <div class="tcalc-row">
+        <button type="button" class="tcalc-pill @(Tax.Mode == TaxClacMode.AddTax ? "active" : "")"
+                @onclick="() => Tax.SetMode(TaxClacMode.AddTax)">税抜 → 税込</button>
+        <button type="button" class="tcalc-pill @(Tax.Mode == TaxClacMode.RemoveTax ? "active" : "")"
+                @onclick="() => Tax.SetMode(TaxClacMode.RemoveTax)">税込 → 税抜</button>
+    </div>
+
+    <!-- 税率プリセット -->
+    <div class="tcalc-row">
+        <button type="button" class="tcalc-chip @(Tax.TaxRatePercent == 10m ? "active" : "")"
+                @onclick="() => Tax.SetTaxRate(10m)">10%</button>
+        <button type="button" class="tcalc-chip @(Tax.TaxRatePercent == 8m ? "active" : "")"
+                @onclick="() => Tax.SetTaxRate(8m)">8%(軽減)</button>
+        <button type="button" class="tcalc-chip @(Tax.TaxRatePercent == 5m ? "active" : "")"
+                @onclick="() => Tax.SetTaxRate(5m)">5%</button>
+        <label class="tcalc-custom">
+            <span>カスタム%</span>
+            <input type="number" step="0.1" min="0" max="100"
+                   value="@Tax.TaxRatePercent" @onchange="OnRateChanged" />
+        </label>
+    </div>
+
+    <!-- 端数処理 -->
+    <div class="tcalc-row">
+        <button type="button" class="tcalc-chip @(Tax.Rounding == TaxRounding.Floor ? "active" : "")"
+                @onclick=" () => Tax.SetRouding(TaxRounding.Floor)">切り捨て</button>
+        <button type="button" class="tcalc-chip @(Tax.Rounding == TaxRounding.Round ? "active" : "")"
+                @onclick=" () => Tax.SetRouding(TaxRounding.Round)">四捨五入</button>
+        <button type="button" class="tcalc-chip @(Tax.Rounding == TaxRounding.Ceiling ? "active" : "")"
+                @onclick=" () => Tax.SetRouding(TaxRounding.Ceiling)">切り上げ</button>
+    </div>
+
+    <!-- 表示エリア -->
+    <div class="tcalc-display">
+        <div class="tcalc-input">入力: @Tax.DisplayText</div>
+        @if (!string.IsNullOrEmpty(Tax.ErrorMessage))
+        {
+            <div class="tcalc-error">@Tax.ErrorMessage</div>
+        }
+        <div class="tcalc-breakdown">
+            <div><span>税抜</span><strong>@Tax.FormatYen(Tax.BaseAmount) 円</strong></div>
+            <div><span>消費税 (@Tax.TaxRatePercent%)</span><strong>@Tax.FormatYen(Tax.TaxAmount) 円</strong></div>
+            <div class="total"><span>税込</span><strong>@Tax.FormatYen(Tax.TotalAmount) 円</strong></div>
+        </div>
+    </div>
+
+    <!-- キーパッド -->
+    <div class="tcalc-grid">
+        <button type="button" class="tcalc-btn sub" @onclick="Tax.ClearAll">C</button>
+        <button type="button" class="tcalc-btn sub" @onclick="Tax.ClearEntry">CE</button>
+        <button type="button" class="tcalc-btn sub" @onclick="Tax.Backspace">BSP</button>
+        <button type="button" class="tcalc-btn eq" @onclick="Tax.CommitToHistory">記録</button>
+
+        <button type="button" class="tcalc-btn" @onclick='() => Tax.InputDigit("7")'>7</button>
+        <button type="button" class="tcalc-btn" @onclick='() => Tax.InputDigit("8")'>8</button>
+        <button type="button" class="tcalc-btn" @onclick='() => Tax.InputDigit("9")'>9</button>
+        <button type="button" class="tcalc-btn op" @onclick="() => Tax.SetTaxRate(10m)">10%</button>
+
+        <button type="button" class="tcalc-btn" @onclick='() => Tax.InputDigit("4")'>4</button>
+        <button type="button" class="tcalc-btn" @onclick='() => Tax.InputDigit("5")'>5</button>
+        <button type="button" class="tcalc-btn" @onclick='() => Tax.InputDigit("6")'>6</button>
+        <button type="button" class="tcalc-btn op" @onclick="() => Tax.SetTaxRate(8m)">8%</button>
+
+        <button type="button" class="tcalc-btn" @onclick='() => Tax.InputDigit("1")'>1</button>
+        <button type="button" class="tcalc-btn" @onclick='() => Tax.InputDigit("2")'>2</button>
+        <button type="button" class="tcalc-btn" @onclick='() => Tax.InputDigit("3")'>3</button>
+        <button type="button" class="tcalc-btn eq" @onclick="Tax.CommitToHistory">=</button>
+
+        <button type="button" class="tcalc-btn span-2" @onclick='() => Tax.InputDigit("0")'>0</button>
+        <button type="button" class="tcalc-btn" @onclick="Tax.InputDecimal">.</button>
+        <button type="button" class="tcalc-btn sub" @onclick='() => Tax.InputDigit("00")'>00</button>
+    </div>
+
+    @if(Tax.History.Count > 0)
+    {
+        <div class="tcalc-history">
+            <div class="tcalc-history-head">
+                <span>履歴</span>
+                <button type="button" class="tcalc-clear" @onclick="Tax.ClearHistory">クリア</button>
+            </div>
+            @foreach (var h in Tax.History.Take(5))
+            {
+                <div class="tcalc-history-item">
+                    <span>[@h.ModeLabel @h.TaxRate%] 税抜 @h.BaseAmount / 税 @h.TaxAmount</span>
+                    <strong>税込 @h.TotalAmount</strong>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<style>
+    .tcalc-wrapper { max-width: 420px; margin: 12px auto;
+        padding: 12px; background: #14171f; border-radius: 20px;
+        color: #fff; 
+    }
+    .tcalc-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; 
+        align-items: center;
+    }
+    .tcalc-pill, .tcalc-chip { flex: 1; min-width: 68px; border: none; border-radius: 10px;
+        padding: 8px; font-size: 0.82rem; font-weight: 700; background: #2a3040; color: #cbd5e1;
+        touch-action: manipulation;
+    }
+    .tcalc-pill.active, .tcalc-chip.active {background: #2563eb; color: #fff; }
+    .tcalc-custom { display: flex; align-items: center; gap: 4px; font-size: 0.78rem; color: #cbd5e1; }
+    .tcalc-custom input { width: 68px; padding: 6px; border-radius: 8px; border: 1px solid #3b4358;
+        background: #1e2330; color: #fff;
+    }
+    .tcalc-display { background: #1e2330; border-radius: 14px; padding: 12px 14px;
+        margin-bottom: 10px;
+    }
+    .tcalc-input { text-align: right; font-size: 1.5rem; font-weight: 700; margin-bottom: 8px; }
+    .tcalc-error { color: #f87171; font-size: 0.85rem; margin-bottom: 6px; }
+    .tcalc-breakdown { display: flex; flex-direction: column; gap: 4px; font-size: 0.92rem; }
+    .tcalc-breakdown > div { display: flex; justify-content: space-between; }
+    .tcalc-breakdown .total { border-top: 1px solid rgba(255, 255, 0.12); padding-top: 6px;
+        margin-top: 2px; font-size: 1.1rem; color: #4ade80; 
+    }
+    .tcalc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .tcalc-btn { min-height: 54px; border: none; border-radius: 12px; font-size: 1.15rem; 
+        font-weight: 600; background: #2a3040; color: #fff; touch-action: manipulation; 
+        user-select: none;
+    }
+    .tcalc-btn.sub { background: #3b4358; }
+    .tcalc-btn.op { background: #2563eb; }
+    .tcalc-btn.eq { background: #16a34a; }
+    .tcalc-btn.span-2 { grid-column: span 2; }
+    .tcalc-history { margin-top: 12px; background: #1e2330; border-radius: 14px; 
+        padding: 10px 12px; font-size: 0.82rem; 
+    }
+    .tcalc-history-head { display: flex; justify-content: space-between; align-items: center; 
+        color: #9aa4b2; font-weight: 700; margin-bottom: 6px; 
+    }
+    .tcalc-clear { border: none; border-radius: 8px; padding: 4px 10px; background: #3b4358; 
+        color: #fff; 
+    }
+    .tcalc-history-item { display: flex; flex-direction: column; gap: 2px; padding: 5px 0; 
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06); 
+    }
+</style>
+
+@code {
+    private void OnRateChanged(ChangeEventArgs e)
+    {
+        if (decimal.TryParse(e.Value?.ToString(), out var rate))
+        {
+            Tax.SetTaxRate(rate);
+        }
+    }
+}

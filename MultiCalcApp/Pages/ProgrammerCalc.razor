@@ -1,0 +1,298 @@
+﻿@using MultiCalcApp.Services
+@inject ProgrammerCalculatorService Prog
+
+<div class="pcalc-wrapper">
+    <!-- 上部：整数 / 小数 切替 と ビット幅 -->
+    <div class="pcalc-top-bar">
+        <div class="pcalc-mode-switch">
+            <button type="button" class="mode-pill @(!Prog.IsDecimalMode ? "active" : "")"
+                    @onclick="() => Prog.SetDecimalMode(false)">
+                整数 (INT)
+            </button>
+            <button type="button" class="mode-pill @(Prog.IsDecimalMode ? "active" : "")"
+                    @onclick="() => Prog.SetDecimalMode(true)">
+                小数 (.)
+            </button>
+        </div>
+
+        <div class="pcalc-bits">
+            <button type="button" class="bit-btn @(Prog.BitWidth == 8 ? "active" : "")" @onclick="() => Prog.SetBitWidth(8)">8bit</button>
+            <button type="button" class="bit-btn @(Prog.BitWidth == 16 ? "active" : "")" @onclick="() => Prog.SetBitWidth(16)">16bit</button>
+            <button type="button" class="bit-btn @(Prog.BitWidth == 32 ? "active" : "")" @onclick="() => Prog.SetBitWidth(32)">32bit</button>
+            <button type="button" class="bit-btn @(Prog.BitWidth == 64 ? "active" : "")" @onclick="() => Prog.SetBitWidth(64)">64ビット</button>
+        </div>
+    </div>
+
+    <!-- 4段の基数表示（ヘックス / DEC / OCT / BIN） -->
+    <div class="pcalc-bases">
+        <button type="button" class="base-row @(Prog.CurrentBase == NumberBase.Hex ? "active" : "")"
+                @onclick="() => Prog.SetBase(NumberBase.Hex)">
+            <span class="base-tag">ヘックス</span>
+            <span class="base-val">@Prog.HexText</span>
+        </button>
+
+        <button type="button" class="base-row @(Prog.CurrentBase == NumberBase.Dec ? "active" : "")"
+                @onclick="() => Prog.SetBase(NumberBase.Dec)">
+            <span class="base-tag">DEC</span>
+            <span class="base-val">@Prog.DecText</span>
+        </button>
+
+        <button type="button" class="base-row @(Prog.CurrentBase == NumberBase.Oct ? "active" : "")"
+                @onclick="() => Prog.SetBase(NumberBase.Oct)">
+            <span class="base-tag">OCT</span>
+            <span class="base-val">@Prog.OctText</span>
+        </button>
+
+        <button type="button" class="base-row @(Prog.CurrentBase == NumberBase.Bin ? "active" : "")"
+                @onclick="() => Prog.SetBase(NumberBase.Bin)">
+            <span class="base-tag">BIN</span>
+            <span class="base-val">@Prog.BinText</span>
+        </button>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Prog.ExpressionText))
+    {
+        <div class="pcalc-expr">@Prog.ExpressionText</div>
+    }
+
+    <!-- 論理・シフト演算行 -->
+    <div class="pcalc-ops-row">
+        <button type="button" class="pcalc-btn bitop" disabled="@Prog.IsDecimalMode" @onclick='() => Prog.SetOperator("AND")'>および</button>
+        <button type="button" class="pcalc-btn bitop" disabled="@Prog.IsDecimalMode" @onclick='() => Prog.SetOperator("OR")'>または</button>
+        <button type="button" class="pcalc-btn bitop" disabled="@Prog.IsDecimalMode" @onclick='() => Prog.SetOperator("XOR")'>XOR</button>
+        <button type="button" class="pcalc-btn bitop" disabled="@Prog.IsDecimalMode" @onclick="Prog.BitwiseNot">違う</button>
+        <button type="button" class="pcalc-btn bitop" disabled="@Prog.IsDecimalMode" @onclick='() => Prog.SetOperator("LSH")'>LSH</button>
+        <button type="button" class="pcalc-btn bitop" disabled="@Prog.IsDecimalMode" @onclick='() => Prog.SetOperator("RSH")'>RSH</button>
+    </div>
+
+    <!-- 16進数キー（A〜F） -->
+    <div class="pcalc-hex-row">
+        @foreach (var hex in new[] { "A", "B", "C", "D", "E", "F" })
+        {
+            <button type="button" class="pcalc-btn hex"
+                    disabled="@(!Prog.IsDigitAllowed(hex))"
+                    @onclick="() => Prog.InputToken(hex)">
+                @hex
+            </button>
+        }
+    </div>
+
+    <!-- メインキーパッド（4列） -->
+    <div class="pcalc-grid">
+        <button type="button" class="pcalc-btn sub" @onclick="Prog.ClearAll">C</button>
+        <button type="button" class="pcalc-btn sub" @onclick="Prog.ClearEntry">CE</button>
+        <button type="button" class="pcalc-btn sub" @onclick="Prog.Backspace">BSP</button>
+        <button type="button" class="pcalc-btn op" @onclick='() => Prog.SetOperator("÷")'>÷</button>
+
+        <button type="button" class="pcalc-btn" disabled="@(!Prog.IsDigitAllowed("7"))" @onclick='() => Prog.InputToken("7")'>7</button>
+        <button type="button" class="pcalc-btn" disabled="@(!Prog.IsDigitAllowed("8"))" @onclick='() => Prog.InputToken("8")'>8</button>
+        <button type="button" class="pcalc-btn" disabled="@(!Prog.IsDigitAllowed("9"))" @onclick='() => Prog.InputToken("9")'>9</button>
+        <button type="button" class="pcalc-btn op" @onclick='() => Prog.SetOperator("×")'>×</button>
+
+        <button type="button" class="pcalc-btn" disabled="@(!Prog.IsDigitAllowed("4"))" @onclick='() => Prog.InputToken("4")'>4</button>
+        <button type="button" class="pcalc-btn" disabled="@(!Prog.IsDigitAllowed("5"))" @onclick='() => Prog.InputToken("5")'>5</button>
+        <button type="button" class="pcalc-btn" disabled="@(!Prog.IsDigitAllowed("6"))" @onclick='() => Prog.InputToken("6")'>6</button>
+        <button type="button" class="pcalc-btn op" @onclick='() => Prog.SetOperator("-")'>-</button>
+
+        <button type="button" class="pcalc-btn" disabled="@(!Prog.IsDigitAllowed("1"))" @onclick='() => Prog.InputToken("1")'>1</button>
+        <button type="button" class="pcalc-btn" disabled="@(!Prog.IsDigitAllowed("2"))" @onclick='() => Prog.InputToken("2")'>2</button>
+        <button type="button" class="pcalc-btn" disabled="@(!Prog.IsDigitAllowed("3"))" @onclick='() => Prog.InputToken("3")'>3</button>
+        <button type="button" class="pcalc-btn op" @onclick='() => Prog.SetOperator("+")'>+</button>
+
+        <button type="button" class="pcalc-btn" disabled="@(!Prog.IsDigitAllowed("0"))" @onclick='() => Prog.InputToken("0")'>0</button>
+        @if (Prog.IsDecimalMode)
+        {
+            <button type="button" class="pcalc-btn" @onclick="Prog.InputDecimalPoint">.</button>
+            <button type="button" class="pcalc-btn eq span-2" @onclick="Prog.Calculate">=</button>
+        }
+        else
+        {
+            <button type="button" class="pcalc-btn eq span-3" @onclick="Prog.Calculate">=</button>
+        }
+    </div>
+</div>
+
+<style>
+    .pcalc-wrapper {
+        max-width: 420px;
+        margin: 12px auto;
+        padding: 12px;
+        background: #14171f;
+        border-radius: 20px;
+        color: #ffffff;
+    }
+
+    .pcalc-top-bar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 10px;
+    }
+
+    .pcalc-mode-switch {
+        display: flex;
+        gap: 6px;
+    }
+
+    .mode-pill {
+        border: none;
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        background: #2a3040;
+        color: #cbd5e1;
+        touch-action: manipulation;
+    }
+
+        .mode-pill.active {
+            background: #2563eb;
+            color: #ffffff;
+        }
+
+    .pcalc-bits {
+        display: flex;
+        gap: 4px;
+    }
+
+    .bit-btn {
+        border: none;
+        border-radius: 8px;
+        padding: 5px 8px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        background: #2a3040;
+        color: #cbd5e1;
+        touch-action: manipulation;
+    }
+
+        .bit-btn.active {
+            background: #2563eb;
+            color: #ffffff;
+        }
+
+    .pcalc-bases {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        background: #1e2330;
+        border-radius: 14px;
+        padding: 10px;
+        margin-bottom: 10px;
+    }
+
+    .base-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+        padding: 8px 12px;
+        border: 1px solid transparent;
+        border-radius: 10px;
+        background: transparent;
+        color: #cbd5e1;
+        text-align: right;
+        touch-action: manipulation;
+    }
+
+        .base-row.active {
+            background: #283248;
+            border-color: #3b82f6;
+            color: #ffffff;
+            font-weight: 700;
+        }
+
+    .base-tag {
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #94a3b8;
+        margin-right: 10px;
+    }
+
+    .base-val {
+        font-size: 1.05rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        overflow-x: auto;
+        white-space: nowrap;
+    }
+
+    .pcalc-expr {
+        font-size: 0.85rem;
+        color: #9aa4b2;
+        margin-bottom: 8px;
+        text-align: right;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .pcalc-ops-row,
+    .pcalc-hex-row {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 6px;
+        margin-bottom: 8px;
+    }
+
+    .pcalc-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+    }
+
+    .pcalc-btn {
+        min-height: 54px;
+        border: none;
+        border-radius: 12px;
+        font-size: 1.15rem;
+        font-weight: 600;
+        background: #2a3040;
+        color: #ffffff;
+        touch-action: manipulation;
+        user-select: none;
+    }
+
+        .pcalc-btn.bitop,
+        .pcalc-btn.hex {
+            min-height: 44px;
+            font-size: 0.9rem;
+        }
+
+        .pcalc-btn.bitop {
+            background: #2a3040;
+        }
+
+        .pcalc-btn.hex {
+            background: #232938;
+        }
+
+        .pcalc-btn.sub {
+            background: #3b4358;
+        }
+
+        .pcalc-btn.op {
+            background: #2563eb;
+        }
+
+        .pcalc-btn.eq {
+            background: #16a34a;
+        }
+
+        .pcalc-btn.span-2 {
+            grid-column: span 2;
+        }
+
+        .pcalc-btn.span-3 {
+            grid-column: span 3;
+        }
+
+        .pcalc-btn:disabled {
+            opacity: 0.28;
+        }
+
+        .pcalc-btn:active:not(:disabled) {
+            opacity: 0.75;
+        }
+</style>

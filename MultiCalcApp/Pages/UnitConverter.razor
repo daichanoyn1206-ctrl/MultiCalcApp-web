@@ -1,0 +1,178 @@
+﻿@using MultiCalcApp.Services
+@inject UnitConverterService Unit
+
+<div class="uconv-wrapper">
+    <!-- カテゴリ切り替え -->
+    <div class="uconv-cats">
+        @foreach (var cat in Enum.GetValues<UnitCategory>())
+        {
+            var label = cat switch
+            {
+                UnitCategory.Length => "長さ",
+                UnitCategory.Weight => "重さ",
+                UnitCategory.Temperature => "温度",
+                UnitCategory.Data => "データ",
+                _ => cat.ToString()
+            };
+            <button type="button" class="uconv-chip @(Unit.Category == cat ? "active" : "")"
+                    @onclick="() => Unit.SetCategory(cat)">@label</button>
+        }
+    </div>
+
+    <!-- From / To 単位選択 -->
+    <div class="uconv-selectors">
+        <select class="uconv-select" value="@Unit.FromUnit" @onchange="OnFromChanged">
+            @foreach (var u in Unit.CurrentUnits)
+            {
+                <option value="@u.Code">@u.Label</option>
+            }
+        </select>
+
+        <button type="button" class="uconv-swap" title="入れ替え" @onclick="Unit.SwapUnits">⇅</button>
+
+        <select class="uconv-select" value="@Unit.ToUnit" @onchange="OnToChanged">
+            @foreach (var u in Unit.CurrentUnits)
+            {
+                <option value="@u.Code">@u.Label</option>
+            }
+        </select>
+    </div>
+
+    <!-- 表示エリア -->
+    <div class="uconv-display">
+        <div class="uconv-row">
+            <span class="uconv-tag">入力(@Unit.FromUnit)</span>
+            <span class="uconv-in">@Unit.InputText</span>
+        </div>
+        <div class="uconv-row result">
+            <span class="uconv-tag">結果(@Unit.ToUnit)</span>
+            <span class="uconv-in">@Unit.OutputText</span>
+        </div>
+    </div>
+
+    <!-- 表示桁数 -->
+    <div class="uconv-places">
+        @foreach (var p in new[] { 0, 2, 4, 6 })
+        {
+            <button type="button" class="uconv-mini @(Unit.DecimalPlaces == p ? "active" : "")"
+                    @onclick="() => Unit.SetDecimalPlaces(p)">@(p)桁</button>
+        }
+    </div>
+
+    <!-- キーパッド -->
+    <div class="uconv-grid">
+        <button type="button" class="uconv-btn sub" @onclick="Unit.ClearEntry">C</button>
+        <button type="button" class="uconv-btn sub" @onclick="Unit.Backspace">BSP</button>
+        @if (Unit.Category == UnitCategory.Temperature)
+        {
+            <button type="button" class="uconv-btn sub" @onclick="Unit.ToggleSign">±</button>
+        }
+        else
+        {
+            <button type="button" class="uconv-btn sub" @onclick='() => Unit.InputDigit("00")'>00</button>
+        }
+        <button type="button" class="uconv-btn eq" @onclick="Unit.CommitToHistory">記録</button>
+
+        <button type="button" class="uconv-btn" @onclick='() => Unit.InputDigit("7")'>7</button>
+        <button type="button" class="uconv-btn" @onclick='() => Unit.InputDigit("8")'>8</button>
+        <button type="button" class="uconv-btn" @onclick='() => Unit.InputDigit("9")'>9</button>
+        <button type="button" class="uconv-btn op" @onclick="Unit.SwapUnits">⇅</button>
+
+        <button type="button" class="uconv-btn" @onclick='() => Unit.InputDigit("4")'>4</button>
+        <button type="button" class="uconv-btn" @onclick='() => Unit.InputDigit("5")'>5</button>
+        <button type="button" class="uconv-btn" @onclick='() => Unit.InputDigit("6")'>6</button>
+        <button type="button" class="uconv-btn sub" @onclick="Unit.ClearEntry">CE</button>
+
+        <button type="button" class="uconv-btn" @onclick='() => Unit.InputDigit("1")'>1</button>
+        <button type="button" class="uconv-btn" @onclick='() => Unit.InputDigit("2")'>2</button>
+        <button type="button" class="uconv-btn" @onclick='() => Unit.InputDigit("3")'>3</button>
+        <button type="button" class="uconv-btn eq" @onclick="Unit.CommitToHistory">=</button>
+
+        <button type="button" class="uconv-btn span-2" @onclick='() => Unit.InputDigit("0")'>0</button>
+        <button type="button" class="uconv-btn" @onclick="Unit.InputDecimal">.</button>
+        <button type="button" class="uconv-btn op" @onclick="Unit.SwapUnits">切り替え</button>
+    </div>
+
+    @if (Unit.History.Count > 0)
+    {
+        <div class="uconv-history">
+            <div class="uconv-history-head">
+                <span>履歴</span>
+                <button type="button" class="uconv-clear" @onclick="Unit.ClearHistory">クリア</button>
+            </div>
+            @foreach (var item in Unit.History.Take(5))
+            {
+                <div class="uconv-history-item">
+                    <span>[@item.CategoryLabel] @item.FromText</span>
+                    <strong>= @item.ToText</strong>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<style>
+    .uconv-wrapper { max-width: 420px; margin: 12px auto; padding: 12px; background: #14171f;
+        border-radius: 20px; color: #fff;
+    }
+    .uconv-cats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+        margin-bottom: 10px; 
+    }
+    .uconv-chip { border: none; border-radius: 10px; padding: 8px 4px; font-size: 0.85rem;
+        font-weight: 700; background: #2a3040; color: #cbd5e1; touch-action: manipulation; 
+    }
+    .uconv-chip.active { background: #2563eb; color: #fff; }
+    .uconv-selectors { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+    .uconv-select { flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid #3b4358; 
+        background: #1e2330; color: #fff; padding: 0 10px; font-size: 1rem; font-weight: 600;
+    }
+    .uconv-swap { min-width: 46px; min-height: 44px; border: none; border-radius: 10px; 
+        background: #2563eb; color: #fff; font-size: 1.2rem; font-weight: 700; 
+        touch-action: manipulation; 
+    }
+    .uconv-display { background: #1e2330; border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; }
+    .uconv-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .uconv-row.result { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.1); }
+    .uconv-tag { font-size: 0.8rem; color: #94a3b8; white-space: nowrap; }
+    .uconv-in { font-size: 1.3rem; font-weight: 700; word-break: break-all; text-align: right; }
+    .uconv-out { font-size: 1.7rem; font-weight: 700; color: #4ade80; 
+        word-break: break-all; text-align: right; 
+    }
+    .uconv-places { display: flex; gap: 6px; margin-bottom: 10px; }
+    .uconv-mini { flex: 1; border: none; border-radius: 8px; padding: 5px; font-size: 0.78rem; 
+        font-weight: 600; background: #2a3040; color: #cbd5e1; 
+    }
+    .uconv-mini.active { background: #2563eb; color: #fff; }
+    .uconv-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .uconv-btn { min-height: 54px; border: none; border-radius: 12px; font-size: 1.15rem; 
+        font-weight: 600; background: #2a3040; color: #fff; touch-action: manipulation; 
+        user-select: none; 
+    }
+    .uconv-btn.sub { background: #3b4358; }
+    .uconv-btn.op { background: #2563eb; }
+    .uconv-btn.eq { background: #16a34a; }
+    .uconv-btn.span-2 { grid-column: span 2; }
+    .uconv-history { margin-top: 12px; background: #1e2330; border-radius: 14px; 
+        padding: 10px 12px; font-size: 0.84rem; }
+    .uconv-history-head { display: flex; justify-content: space-between; align-items: center; 
+        color: #9aa4b2; font-weight: 700; margin-bottom: 6px; 
+    }
+    .uconv-clear { border: none; border-radius: 8px; padding: 4px 10px; 
+        background: #3b4358; color: #fff; 
+    }
+    .uconv-history-item { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; 
+        border-bottom: 1px solid rgba(255,255,255,0.06); 
+    }
+</style>
+
+@code {
+    private void OnFromChanged(ChangeEventArgs e)
+    {
+        if (e.Value is string code) Unit.SetFromUnit(code);
+    }
+
+    private void OnToChanged(ChangeEventArgs e)
+    {
+        if (e.Value is string code) Unit.SetToUnit(code);
+    }
+}
